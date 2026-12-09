@@ -7,6 +7,7 @@ Página única (`index.html`) que gera palpites para a Mega-Sena:
 - filtros opcionais: evitar 3 números seguidos, equilibrar pares e ímpares
 - custo da aposta (base R$ 6,00 a simples) e chance da sena por jogo
 - copiar um jogo ou todos; preferências salvas no navegador
+- escolha entre todos os números ou só os 20 mais sorteados, menos sorteados ou mais atrasados (histórico embutido até o concurso 3096, de 08/12/2026)
 - aleatoriedade com `crypto.getRandomValues`
 
 Basta abrir o `index.html` no navegador.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gerador Mega-Sena</title>
-<meta name="claude:search" content="Gerador de palpites para a Mega-Sena: sorteia jogos de 6 a 20 dezenas entre 1 e 60 com aleatoriedade criptográfica. A pessoa escolhe quantas dezenas e quantos jogos, fixa ou exclui números clicando no volante e copia os jogos. Visual de volante de loteria verde com bolas numeradas, custo da aposta e chance de acerto.">
+<meta name="claude:search" content="Gerador de palpites para a Mega-Sena: sorteia jogos de 6 a 20 dezenas entre 1 e 60, todos ou só entre os mais sorteados, menos sorteados ou mais atrasados do histórico. A pessoa escolhe quantas dezenas e quantos jogos, fixa ou exclui números clicando no volante e copia os jogos. Mostra a frequência histórica de cada dezena. Visual de volante de loteria verde com bolas numeradas, custo da aposta e chance de acerto.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -67,6 +67,21 @@ select,input[type=number]{width:100%;font:16px Inter,sans-serif;padding:10px 12p
 .msg{min-height:22px;font-size:14px;color:var(--pin);margin:8px 0 0}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:999px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.show{opacity:1}
+.est{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.est label{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;font-size:15px;min-height:44px;flex:1 1 140px}
+.est label:has(input:checked){border-color:var(--grn);background:color-mix(in srgb,var(--grn) 10%,transparent)}
+.est input{accent-color:var(--grn);width:18px;height:18px}
+.hot{margin-top:20px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:10px}
+.cols h3{font:700 16px Archivo,Inter,sans-serif;margin:0 0 8px}
+.bar{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;align-items:center;gap:8px;font-size:14px;padding:3px 0}
+.bar b{font:800 15px Archivo,Inter,sans-serif}
+.bar div{height:12px;border-radius:6px;background:var(--grn)}
+.bar.c div{background:light-dark(#8fb7a3,#3f7a60)}
+.bar.a div{background:var(--pin)}
+.bar span{white-space:nowrap;color:var(--mut);font-variant-numeric:tabular-nums}
+.vol button small{position:absolute;bottom:1px;left:0;right:0;font:600 10px Inter,sans-serif;opacity:.75}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
 .foot{color:#d4efe1;font-size:13px;margin:22px 0 0;max-width:80ch}
 @media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:420px){.vol{gap:4px}.row{grid-template-columns:minmax(0,1fr)}}
@@ -79,7 +94,7 @@ select,input[type=number]{width:100%;font:16px Inter,sans-serif;padding:10px 12p
   <div class="grid">
     <section class="card slip" aria-labelledby="t-vol">
       <h2 id="t-vol">Volante</h2>
-      <p class="hint" id="volhint">Último jogo gerado em preto. Fixos em laranja, excluídos riscados.</p>
+      <p class="hint" id="volhint">Último jogo gerado em preto. Fixos em laranja, excluídos riscados. O número pequeno é quantas vezes a dezena já saiu.</p>
       <div class="vol" id="vol" role="group" aria-label="Números de 1 a 60"></div>
       <div class="mode" role="radiogroup" aria-label="Ao clicar no volante">
         <label><input type="radio" name="mode" value="fix" id="m-fix" checked> Clique fixa</label>
@@ -93,6 +108,13 @@ select,input[type=number]{width:100%;font:16px Inter,sans-serif;padding:10px 12p
         <div><label class="f" for="qtd">Dezenas por jogo</label><select id="qtd"></select></div>
         <div><label class="f" for="jogos">Quantos jogos</label><input type="number" id="jogos" min="1" max="50" value="3" inputmode="numeric"></div>
       </div>
+      <label class="f">Escolher números entre</label>
+      <div class="est" role="radiogroup" aria-label="Estratégia">
+        <label><input type="radio" name="est" value="aleat" id="e-aleat"> Todos (aleatório)</label>
+        <label><input type="radio" name="est" value="quentes" id="e-quentes" checked> 20 mais sorteados</label>
+        <label><input type="radio" name="est" value="frios" id="e-frios"> 20 menos sorteados</label>
+        <label><input type="radio" name="est" value="atras" id="e-atras"> 20 mais atrasados</label>
+      </div>
       <label class="chk"><input type="checkbox" id="semseq"> Evitar 3 números seguidos (ex.: 21, 22, 23)</label>
       <label class="chk"><input type="checkbox" id="equil"> Equilibrar pares e ímpares</label>
       <div class="btns">
@@ -105,12 +127,23 @@ select,input[type=number]{width:100%;font:16px Inter,sans-serif;padding:10px 12p
       <ul class="games" id="games"></ul>
     </section>
   </div>
-  <p class="foot">Todo número tem a mesma chance em cada sorteio: nenhum gerador aumenta a probabilidade de acerto. Os números usam crypto.getRandomValues do navegador. Valores da aposta calculados com R$ 6,00 pela aposta simples de 6 dezenas; confira o preço vigente nas lotéricas. Jogue com responsabilidade.</p>
+  <section class="card hot" aria-labelledby="t-hot">
+    <h2 id="t-hot">Quem mais saiu</h2>
+    <p class="hint" id="fonte"></p>
+    <div class="cols" id="cols"></div>
+  </section>
+  <p class="foot">Todo número tem a mesma chance em cada sorteio: usar os mais sorteados, menos sorteados ou atrasados não aumenta a probabilidade de acerto, só muda o estilo do palpite. Os números usam crypto.getRandomValues do navegador. Valores da aposta calculados com R$ 6,00 pela aposta simples de 6 dezenas; confira o preço vigente nas lotéricas. Jogue com responsabilidade.</p>
 </div></main>
 <div class="toast" id="toast"></div>
 <script>
 {
 const TOTAL = 50063860, PRECO = 6;
+// Frequência de cada dezena (1 a 60) em todos os concursos; u = concursos desde a última vez que saiu
+const HIST = {"c":3096,"d":"08/12/2026","f":[302,309,285,328,337,317,289,303,298,365,326,285,316,306,276,321,331,295,298,300,262,281,326,310,305,250,334,322,306,331,287,327,330,325,326,317,335,331,298,296,316,327,328,327,300,322,296,290,313,301,311,309,352,319,265,320,295,303,297,299],"u":[2,19,4,5,17,9,18,31,2,6,3,18,16,6,36,14,2,7,5,3,8,2,5,8,9,49,6,0,4,0,12,3,1,8,10,0,5,10,4,3,17,15,10,0,25,1,1,9,3,9,4,25,0,13,21,38,6,7,0,1]};
+const freq = n => HIST.f[n - 1], atraso = n => HIST.u[n - 1];
+const NUMS = Array.from({length:60}, (_, i) => i + 1);
+const RANK = {quentes: NUMS.slice().sort((a, b) => freq(b) - freq(a)), frios: NUMS.slice().sort((a, b) => freq(a) - freq(b)), atras: NUMS.slice().sort((a, b) => atraso(b) - atraso(a))};
+const est = () => (document.querySelector('input[name=est]:checked') || {}).value || 'aleat';
 const $ = id => document.getElementById(id);
 const store = {
   get(){ try { return JSON.parse(localStorage.getItem('megasena-v1')) || {}; } catch(e){ return {}; } },
@@ -131,17 +164,18 @@ $('qtd').value = saved.qtd || 6;
 $('jogos').value = saved.jogos || 3;
 $('semseq').checked = !!saved.semseq;
 $('equil').checked = !!saved.equil;
+if (saved.est && $('e-' + saved.est)) $('e-' + saved.est).checked = true;
 
 function save(){
-  store.set({fixos:[...fixos], excl:[...excl], games, qtd:+$('qtd').value, jogos:+$('jogos').value, semseq:$('semseq').checked, equil:$('equil').checked});
+  store.set({fixos:[...fixos], excl:[...excl], games, qtd:+$('qtd').value, jogos:+$('jogos').value, semseq:$('semseq').checked, equil:$('equil').checked, est:est()});
 }
 
 function hasSeq(arr){ for (let i = 2; i < arr.length; i++) if (arr[i] - arr[i-2] === 2 && arr[i] - arr[i-1] === 1) return true; return false; }
 function balanced(arr){ const p = arr.filter(n => n % 2 === 0).length; return Math.abs(p - (arr.length - p)) <= Math.max(2, Math.round(arr.length / 5)); }
 
 function gerarUm(q){
-  const pool = [];
-  for (let n = 1; n <= 60; n++) if (!fixos.has(n) && !excl.has(n)) pool.push(n);
+  const livres = (RANK[est()] || NUMS).filter(n => !fixos.has(n) && !excl.has(n));
+  const pool = RANK[est()] ? livres.slice(0, Math.max(20, q - fixos.size)) : livres;
   for (let t = 0; t < 2000; t++) {
     const p = pool.slice(), pick = [...fixos];
     while (pick.length < q) pick.push(p.splice(rnd(p.length), 1)[0]);
@@ -178,7 +212,7 @@ function render(anim){
   $('vol').innerHTML = Array.from({length:60}, (_, i) => i + 1).map(n => {
     const c = [last.includes(n) ? 'on' : '', fixos.has(n) ? 'fix' : '', excl.has(n) ? 'ex' : ''].join(' ').trim();
     const st = fixos.has(n) ? ', fixo' : excl.has(n) ? ', excluído' : '';
-    return `<button type="button" class="${c}" data-n="${n}" aria-pressed="${fixos.has(n) || excl.has(n)}" aria-label="${n}${st}">${pad(n)}</button>`;
+    return `<button type="button" class="${c}" data-n="${n}" aria-pressed="${fixos.has(n) || excl.has(n)}" aria-label="${n}${st}, saiu ${freq(n)} vezes" title="Saiu ${freq(n)} vezes; última há ${atraso(n)} concursos">${pad(n)}<small>${freq(n)}</small></button>`;
   }).join('');
   $('balls').innerHTML = last.length
     ? last.map((n, i) => `<span class="ball${fixos.has(n) ? ' p' : ''}" style="animation-delay:${anim ? i * 70 : 0}ms${anim ? '' : ';animation:none'}">${pad(n)}</span>`).join('')
@@ -195,6 +229,17 @@ function render(anim){
     ? games.map((g, i) => `<li><span class="n">Jogo ${i + 1}</span>${g.map(n => `<i class="${fixos.has(n) ? 'p' : ''}">${pad(n)}</i>`).join('')}<button type="button" data-copy="${i}">Copiar</button></li>`).join('')
     : '<li class="empty">Nenhum jogo ainda.</li>';
 }
+
+function renderHot(){
+  $('fonte').textContent = `Frequência em todos os ${HIST.c.toLocaleString('pt-BR')} concursos, até o concurso ${HIST.c} de ${HIST.d}.`;
+  const mx = freq(RANK.quentes[0]), ma = atraso(RANK.atras[0]) || 1;
+  const col = (t, list, cls, val, max, lab) => `<div><h3>${t}</h3>${list.slice(0, 10).map(n => `<div class="bar ${cls}"><b>${pad(n)}</b><div style="width:${Math.max(4, val(n) / max * 100)}%"></div><span>${lab(n)}</span></div>`).join('')}</div>`;
+  $('cols').innerHTML = col('Mais sorteados', RANK.quentes, '', freq, mx, n => freq(n) + 'x')
+    + col('Menos sorteados', RANK.frios, 'c', freq, mx, n => freq(n) + 'x')
+    + col('Mais atrasados', RANK.atras, 'a', atraso, ma, n => atraso(n) + ' conc.');
+}
+renderHot();
+document.querySelectorAll('input[name=est]').forEach(r => r.addEventListener('change', () => { save(); gerar(); }));
 
 let tt;
 function toast(t){ $('toast').textContent = t; $('toast').classList.add('show'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('show'), 1600); }
