@@ -44,10 +44,14 @@ textarea{min-height:180px;resize:vertical;font-size:15px}
 .ball{width:clamp(44px,6vw,56px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:800 clamp(18px,2.4vw,23px) Archivo,Inter,sans-serif;color:#10231a;background:radial-gradient(circle at 32% 28%,#fff8d6 0 14%,var(--acc) 46%,#d9a400 100%);box-shadow:inset -4px -6px 0 rgba(0,0,0,.12),0 3px 0 rgba(0,0,0,.18)}
 .ball.vz{background:transparent;border:2px dashed var(--line);box-shadow:none}
 @media (prefers-reduced-motion:no-preference){.ball.new{animation:pop .4s cubic-bezier(.3,1.6,.5,1) both}}
+@media (prefers-reduced-motion:no-preference){.vol.slide{animation:slide .35s ease-out}}
+@keyframes slide{from{transform:translateX(40px);opacity:0}}
 @keyframes pop{from{transform:scale(.2);opacity:0}}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
 .btn{font:700 15px Archivo,Inter,sans-serif;border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer;background:transparent;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#10231a;font-size:18px;flex:1 1 220px;min-height:54px}
+.slip{overflow:hidden}
+.btn.nx{background:var(--grn);border-color:var(--grn);color:#fff}
 .btn.wa{background:var(--wa);border-color:var(--wa);color:#fff}
 .btn[aria-disabled=true]{opacity:.45;pointer-events:none}
 .btn:active{transform:translateY(1px)}
@@ -102,13 +106,14 @@ tr.dup td.nums{color:var(--pin)}
   <div id="v-jogar" class="grid">
     <section class="card slip" aria-labelledby="h-vol">
       <h2 id="h-vol">Volante do <span id="curlbl">Jogo 1</span></h2>
-      <p class="hint">Toque em 6 números. Toque de novo para desmarcar.</p>
+      <p class="hint">Toque em 6 números e depois em "Próximo jogo". Toque de novo num número para desmarcar.</p>
       <div class="vol" id="vol" role="group" aria-label="Números de 1 a 60"></div>
       <div class="balls" id="balls" aria-live="polite"></div>
       <div class="btns">
         <button class="btn" id="b-rnd" type="button">Surpresinha</button>
         <button class="btn" id="b-hot" type="button" title="Sorteia entre os 20 números que mais saíram na história">Com os mais sorteados</button>
         <button class="btn" id="b-clr" type="button">Limpar jogo</button>
+        <button class="btn nx" id="b-next" type="button">Próximo jogo →</button>
       </div>
     </section>
 
@@ -222,6 +227,7 @@ function render(){
   $('b-send').setAttribute('aria-disabled', p ? 'true' : 'false');
   $('b-send').href = p ? '#' : 'https://wa.me/?text=' + encodeURIComponent(mensagem());
   $('b-add').disabled = st.jogos.length >= MAXJ;
+  $('b-next').disabled = g.length === 6 && st.jogos.length >= MAXJ && st.jogos.every(j => j.length === 6);
   $('prev').textContent = mensagem();
   save();
 }
@@ -246,6 +252,16 @@ $('b-add').addEventListener('click', () => { if (st.jogos.length < MAXJ) { st.jo
 $('b-rnd').addEventListener('click', () => { completar(Array.from({length:60}, (_, i) => i + 1)); render(); });
 $('b-hot').addEventListener('click', () => { completar(QUENTES.slice()); render(); });
 $('b-clr').addEventListener('click', () => { st.jogos[st.cur] = []; render(); });
+$('b-next').addEventListener('click', () => {
+  const g = st.jogos[st.cur];
+  if (g.length < 6) { toast(`Marque ${6 - g.length} número(s) para completar o Jogo ${st.cur + 1}.`); return; }
+  let nx = st.jogos.findIndex((j, i) => i > st.cur && j.length < 6);
+  if (nx < 0) nx = st.jogos.findIndex(j => j.length < 6);
+  if (nx < 0) { if (st.jogos.length >= MAXJ) { toast('Limite de ' + MAXJ + ' jogos.'); return; } st.jogos.push([]); nx = st.jogos.length - 1; }
+  const feito = st.cur + 1;
+  st.cur = nx; render(); toast(`Jogo ${feito} salvo! Agora o Jogo ${nx + 1}.`);
+  const v = $('vol'); v.classList.remove('slide'); void v.offsetWidth; v.classList.add('slide');
+});
 $('nome').addEventListener('input', () => { st.nome = $('nome').value; render(); });
 $('b-send').addEventListener('click', e => { const p = problemas(); if (p) { e.preventDefault(); toast(p); } });
 $('b-copy').addEventListener('click', () => { const p = problemas(); if (p) { toast(p); return; } copy(mensagem()); });
