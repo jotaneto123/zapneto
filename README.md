@@ -1,6 +1,10 @@
-# Gerador da Mega-Sena
+# Bolão do João Delícia
 
-Página única (`index.html`) que gera palpites para a Mega-Sena:
+`index.html`: página do bolão da Mega da Virada. Cada participante coloca o nome, faz no mínimo 3 jogos de 6 números e envia a mensagem pronta no WhatsApp. Na aba **Organizador** (`#organizador`), cole as mensagens do grupo: a página junta, confere (jogos inválidos, repetidos, menos de 3 jogos) e copia a lista para a lotérica.
+
+## Gerador da Mega-Sena
+
+`gerador.html` que gera palpites para a Mega-Sena:
 
 - 6 a 20 dezenas por jogo, até 50 jogos de uma vez, sem repetir jogos
 - clique no volante para **fixar** ou **excluir** números
